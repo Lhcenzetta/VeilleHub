@@ -158,7 +158,8 @@ INSERT INTO
         note_sur_20,
         feedback
     )
-VALUES (1,
+VALUES (
+        1,
         1,
         1,
         '2026-12-10',

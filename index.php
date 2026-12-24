@@ -12,6 +12,18 @@ $AVG = $pdo->query("SELECT ROUND(AVG(note_sur_20),2) FROM presentations")->fetch
 
 
 $AVG_Sujet = $pdo->query(" SELECT sujets.titre, ROUND(AVG(presentations.note_sur_20), 2) AS moyenne FROM sujets LEFT JOIN presentations ON presentations.sujet_id = sujets.id WHERE presentations.note_sur_20 IS NOT NULL GROUP BY sujets.id, sujets.titre ")->fetchAll();
+$Top_3 = $pdo->query("SELECT apprenants.nom_prenom , presentations.note_sur_20 FROM apprenants  JOIN presentations ON presentations.apprenant_id = apprenants.id ORDER BY presentations.note_sur_20 DESC LIMIT 3")->fetchAll();
+$categorie = $pdo->query("select categorie , COUNT(categorie) as total_cat FROM sujets GROUP BY categorie")->fetchAll();
+
+// Sujets jamais présentés
+$sujet_not_presenter = $pdo-> query("SELECT titre, difficulte FROM sujets
+LEFT JOIN presentations ON presentations.sujet_id= sujets.id
+WHERE presentations.sujet_id IS NULL")->fetchAll();
+
+$apprenants = $pdo-> query("SELECT nom_prenom FROM apprenants
+LEFT JOIN presentations ON presentations.apprenant_id = apprenants.id 
+WHERE presentations.apprenant_id IS NULL")->fetchAll();
+
 ?> 
 
 <!DOCTYPE html>
@@ -77,46 +89,75 @@ $AVG_Sujet = $pdo->query(" SELECT sujets.titre, ROUND(AVG(presentations.note_sur
     <section class="card">
         <h2>Note moyenne par sujet</h2>
         <ul class="list">
-<?php foreach ($AVG_Sujet as $avg_sujet): ?>
-    <li>
-        <span><?= htmlspecialchars($avg_sujet["titre"]) ?></span>
-        <strong><?= $avg_sujet["moyenne"] ?>/20</strong>
-    </li>
-<?php endforeach; ?>
+           <?php foreach ($AVG_Sujet as $avg_sujet): ?>
+            <li>
+            <span><?= htmlspecialchars($avg_sujet["titre"]) ?></span>
+            <strong><?= $avg_sujet["moyenne"] ?>/20</strong>
+            </li>
+            <?php endforeach; ?>
         </ul>
     </section>
 
     <section class="card">
         <h2>Top 3 des apprenants</h2>
         <ul class="list">
-            <li><span>1. Salma Idrissi</span><strong>17.5</strong></li>
-            <li><span>2. Yassine Amrani</span><strong>16.0</strong></li>
-            <li><span>3. Hiba Ouali</span><strong>15.5</strong></li>
+            <?php foreach($Top_3 as $top_3): ?> 
+            <li><span><?=$top_3["nom_prenom"]?></span><strong><?= $top_3["note_sur_20"]?></strong></li>
+            <?php endforeach; ?>
         </ul>
     </section>
 
     <section class="card">
         <h2>Présentations par catégorie</h2>
         <ul class="list">
-            <li><span>Backend</span><strong>9</strong></li>
-            <li><span>Base de données</span><strong>7</strong></li>
-            <li><span>Outils</span><strong>5</strong></li>
-            <li><span>Frontend</span><strong>4</strong></li>
+            <?php foreach($categorie as $categori):?>
+                <li><span><?=$categori["categorie"] ?></span><strong><?=$categori["total_cat"] ?></strong></li>
+            <?php endforeach;?>
         </ul>
     </section>
 
-    <section class="card">
+       <section class="card">
         <h2>Sujets jamais présentés</h2>
         <ul class="list">
-            <li><span>TypeScript : les bases</span><span class="badge badge-amber">Moyen</span></li>
-            <li><span>Accessibilité web</span><span class="badge badge-green">Facile</span></li>
+            <?php foreach($sujet_not_presenter as $sujet):?>
+            <?php
+            switch ($sujet["difficulte"]) {
+                case 1:
+                    $difficulte = "Facile";
+                    $class = "badge-green";
+                    break;
+
+                case 2:
+                    $difficulte = "Moyenne";
+                    $class = "badge-amber";
+                    break;
+
+                case 3:
+                    $difficulte = "Difficile";
+                    $class = "badge-red";
+                    break;
+
+            }
+              ?>
+
+        <li>
+            <span><?= htmlspecialchars($sujet["titre"]) ?></span>
+
+            <span class="badge <?= $class ?>">
+                <?= $difficulte ?>
+            </span>
+        </li>
+            <!-- <li><span>Accessibilité web</span><span class="badge badge-green">Facile</span></li> -->
+            <?php endforeach;?>
         </ul>
     </section>
 
-    <section class="card">
+ <section class="card">
         <h2>Apprenants sans présentation</h2>
         <ul class="list">
-            <li><span>Anas Bennani</span><span class="badge badge-red">0 présentation</span></li>
+            <?php foreach($apprenants as $apprenant):?>
+            <li><span><?=htmlspecialchars($apprenant["username"]) ?></span><span class="badge badge-red">0 présentation</span></li>
+            <?php endforeach; ?>
         </ul>
     </section>
 </div>

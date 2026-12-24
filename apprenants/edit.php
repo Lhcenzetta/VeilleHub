@@ -1,3 +1,28 @@
+<?php 
+require "/Users/lait-zet/Desktop/VeilleHub/config/db.php";
+$id = $_GET[('id')] ;
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && $id > 0) {
+    $nom_prenom = $_POST['nom_prenom'];
+    $email =  $_POST["email"];
+    $classe  = $_POST["classe"];
+    $check = True ;
+    try {
+        $sql = 'UPDATE apprenants SET nom_prenom  = :nom_prenom , email = :email, classe = :classe WHERE id = :id';
+        $stmt = $pdo->prepare($sql);
+        $stmt->execute([
+            'nom_prenom ' => $nom_prenom ,
+            'email' => $email,
+            'classe'   => $classe,
+            'id'           => $id,
+        ]);
+
+        header('Location: index.php?msg=updated');
+        exit;
+    } catch (PDOException $e) {
+        $errorMessage = 'Erreur lors de la mise à jour du sujet.';
+    }
+}
+?> 
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -7,6 +32,9 @@
     <link rel="stylesheet" href="../assets/style.css">
 </head>
 <body>
+<?php 
+echo $check;
+?>
 <!-- Barre de navigation -->
 <header class="topbar">
     <div class="topbar-inner">
@@ -31,33 +59,29 @@
 
 <!-- Formulaire -->
 <section class="card">
-    <form class="form" method="post" action="" novalidate>
+    <form class="form" method="POST" action="edit.php?id=<?=$id?>" novalidate>
         <input type="hidden" name="id" value="1">
 
         <div class="form-row">
             <div>
-                <label for="nom">Nom</label>
-                <input type="text" id="nom" name="nom" value="Idrissi">
-            </div>
-            <div>
-                <label for="prenom">Prénom</label>
-                <input type="text" id="prenom" name="prenom" value="Salma">
+                <label for="nom_prenom">Nom & Prénom</label>
+                <input type="text" id="nom_prenom" name="nom_prenom" value="">
             </div>
         </div>
 
         <div>
             <label for="email">Email</label>
-            <input type="email" id="email" name="email" value="salma.idrissi@example.com">
+            <input type="email" id="email" name="email" value="">
         </div>
 
         <div>
             <label for="classe">Classe</label>
-            <input type="text" id="classe" name="classe" value="A1">
+            <input type="text" id="classe" name="classe" value="">
         </div>
 
         <div class="form-actions">
             <button class="btn" type="submit">Enregistrer les modifications</button>
-            <a class="btn btn-light" href="../apprenants/index.html">Annuler</a>
+            <a class="btn btn-light" href="../apprenants/index.php">Annuler</a>
         </div>
     </form>
 </section>

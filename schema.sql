@@ -1,11 +1,15 @@
+DROP DATABASE IF EXISTS veillehub;
+CREATE DATABASE veillehub ;
+USE veillehub;
+
 CREATE TABLE formateurs (
-    id INT PRIMARY KEY,
+    id INT AUTO_INCREMENT PRIMARY KEY,
     nom_prenom VARCHAR(100) NOT NULL,
     email VARCHAR(255) NOT NULL UNIQUE
 );
 
 CREATE TABLE sujets (
-    id INT PRIMARY KEY,
+    id INT AUTO_INCREMENT PRIMARY KEY,
     titre VARCHAR(200) NOT NULL,
     categorie VARCHAR(20) NOT NULL CHECK (
         categorie IN (
@@ -24,22 +28,21 @@ CREATE TABLE sujets (
 );
 
 CREATE TABLE apprenants (
-    id INT PRIMARY KEY,
+    id INT AUTO_INCREMENT PRIMARY KEY,
     nom_prenom VARCHAR(150) NOT NULL,
     email VARCHAR(255) NOT NULL UNIQUE,
     classe VARCHAR(50) NOT NULL DEFAULT 'A1'
 );
 
 CREATE TABLE presentations (
-    id INT PRIMARY KEY,
+    id INT AUTO_INCREMENT PRIMARY KEY,
     apprenant_id INT NOT NULL,
     sujet_id INT NOT NULL,
     date_presentation DATE NOT NULL,
-    note_sur_20 INT CHECK (
-        note_sur_20 >= 0
-        AND note_sur_20 <= 20
-    ),
+    note_sur_20 INT CHECK (note_sur_20 BETWEEN 0 AND 20),
     feedback TEXT,
     CONSTRAINT fk_presentations_apprenants FOREIGN KEY (apprenant_id) REFERENCES apprenants (id) ON DELETE CASCADE,
     CONSTRAINT fk_presentations_sujets FOREIGN KEY (sujet_id) REFERENCES sujets (id) ON DELETE CASCADE
 );
+
+

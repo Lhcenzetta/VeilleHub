@@ -1,3 +1,20 @@
+<?php
+require "/Users/lait-zet/Desktop/VeilleHub/config/db.php";
+
+if($_SERVER["REQUEST_METHOD"] == 'POST'){
+    $nom_prenom = $_POST['nom_prenom'];
+    $email =  $_POST["email"];
+    $class  = $_POST["classe"];
+    try {
+        $pdo -> query("INSERT INTO apprenants (nom_prenom , email, classe) VALUES('$nom_prenom', '$email', '$class')");
+    }
+    catch(PDOException $e){
+        die("test: " . $e->getMessage());
+    }
+    header("location: index.php");
+}
+?>
+
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -39,15 +56,11 @@
 
 <!-- Formulaire -->
 <section class="card">
-    <form class="form" method="post" action="" novalidate>
+    <form class="form" method="POST" action="" novalidate>
         <div class="form-row">
             <div>
-                <label for="nom">Nom</label>
-                <input type="text" id="nom" name="nom" value="">
-            </div>
-            <div>
-                <label for="prenom">Prénom</label>
-                <input type="text" id="prenom" name="prenom" value="">
+                <label for="nom_prenom">Nom & Prenom</label>
+                <input type="text" id="nom_prenom" name="nom_prenom" value="">
             </div>
         </div>
 
@@ -63,7 +76,7 @@
 
         <div class="form-actions">
             <button class="btn" type="submit">Enregistrer</button>
-            <a class="btn btn-light" href="../apprenants/index.html">Annuler</a>
+            <a class="btn btn-light" href="../apprenants/index.php">Annuler</a>
         </div>
     </form>
 </section>
