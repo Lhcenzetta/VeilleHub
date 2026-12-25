@@ -32,10 +32,6 @@ catch(PDOEexception $e){
 </head>
 <body>
 <!-- Barre de navigation -->
- <?php
- print_r($stuednts);
- echo $supprime;
- ?>
 <header class="topbar">
     <div class="topbar-inner">
         <a class="brand" href="../index.html">Veille<span>Hub</span></a>
