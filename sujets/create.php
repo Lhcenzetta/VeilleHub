@@ -1,21 +1,44 @@
 
 <?php 
     require "/Users/lait-zet/Desktop/VeilleHub/config/db.php";
+    $errors = [];
+    $allowedCategories = ['front', 'back', 'bdd', 'outils', 'soft_skills'];
+
     if($_SERVER["REQUEST_METHOD"] == 'POST'){
-        $titre = $_POST['titre'];
-        $categorie =  $_POST["categorie"];
-        $difficulte=  (int) $_POST["difficulte"];
-        $description = $_POST["description"];
-        $formateur_id = (int)$_POST["formateur_id"];
+        $titre = trim($_POST['titre'] ?? '');
+        $categorie = trim($_POST['categorie'] ?? '');
+        $difficulte = trim($_POST['difficulte'] ?? '');
+        $description = trim($_POST['description'] ?? '');
+        $formateur_id = trim($_POST['formateur_id'] ?? '');
+
+        if ($titre === '') {
+            $errors[] = 'Le titre est obligatoire.';
+        } elseif (mb_strlen($titre) < 3) {
+            $errors[] = 'Le titre doit contenir au moins 3 caractères.';
+        }
+
+        if ($categorie === '' || !in_array($categorie, $allowedCategories, true)) {
+            $errors[] = 'La catégorie est obligatoire.';
+        }
+
+        if (!in_array($difficulte, ['1', '2', '3'], true)) {
+            $errors[] = 'La difficulté doit être 1, 2 ou 3.';
+        }
+
+        if ($formateur_id === '' || !ctype_digit($formateur_id) || (int) $formateur_id <= 0) {
+            $errors[] = 'Le formateur est obligatoire.';
+        }
         try {
             $pdo -> query("INSERT INTO sujets (titre , categorie, difficulte, description , formateur_id) VALUES('$titre', '$categorie', '$difficulte', '$description','$formateur_id')");
+            header("location: index.php");
         }
-        catch(PDOException $e){
-            
-            die("test: " . $e->getMessage());
+        catch (PDOException $e) {
+            error_log('VeilleHub create sujet error: ' . $e->getMessage());
+            $errors[] = 'Une erreur serveur est survenue lors de l’enregistrement. Veuillez réessayer.';
         }
-        header("location: index.php");
+        
     }
+
     $formateurs = $pdo->query("SELECT  * from formateurs")->fetchAll();
 ?>
 
@@ -28,6 +51,7 @@
     <link rel="stylesheet" href="../assets/style.css">
 </head>
 <body>
+
 <!-- Barre de navigation -->
 <header class="topbar">
     <div class="topbar-inner">
@@ -51,12 +75,16 @@
 </div>
 
 <!-- Message d'erreur -->
-<div class="alert alert-error">
-    Merci de corriger les erreurs suivantes :
-    <ul>
-        <li>Le titre est obligatoire.</li>
-    </ul>
-</div>
+<?php if (!empty($errors)): ?>
+    <div class="alert alert-error" role="alert">
+        Merci de corriger les erreurs suivantes :
+        <ul>
+            <?php foreach ($errors as $err): ?>
+                <li><?= htmlspecialchars($err, ENT_QUOTES, 'UTF-8') ?></li>
+            <?php endforeach; ?>
+        </ul>
+    </div>
+<?php endif; ?>
 
 <!-- Formulaire -->
 <section class="card">

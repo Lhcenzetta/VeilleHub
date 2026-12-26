@@ -156,7 +156,7 @@ WHERE presentations.apprenant_id IS NULL")->fetchAll();
         <h2>Apprenants sans présentation</h2>
         <ul class="list">
             <?php foreach($apprenants as $apprenant):?>
-            <li><span><?=htmlspecialchars($apprenant["username"]) ?></span><span class="badge badge-red">0 présentation</span></li>
+            <li><span><?=htmlspecialchars($apprenant["nom_prenom"]) ?></span><span class="badge badge-red">0 présentation</span></li>
             <?php endforeach; ?>
         </ul>
     </section>

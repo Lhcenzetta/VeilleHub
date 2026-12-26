@@ -1,14 +1,26 @@
 <?php 
 require "/Users/lait-zet/Desktop/VeilleHub/config/db.php";
 
-try{
-    $id = isset($_POST['id']) ? (int) $_POST['id'] : 0;
-    $stmt = $pdo-> prepare('DELETE FROM sujets WHERE id = :id');
-    $stmt ->execute(['id' => $id]);
-    $supprime = $stmt -> rowCount();
-}
-catch(PDOExeption $e){
-    die("Some thing go wrong " , $e ->getMessage());
+$erreur_suppression = null;
+$supprime = 0;
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    try {
+        $id = isset($_POST['id']) ? (int) $_POST['id'] : 0;
+
+        $check = $pdo->prepare('SELECT COUNT(*) FROM presentations WHERE sujet_id = :id');
+        $check->execute(['id' => $id]);
+
+        if ((int) $check->fetchColumn() > 0) {
+            $erreur_suppression = "Ce sujet a déjà été présenté : il ne peut pas être supprimé.";
+        } else {
+            $stmt = $pdo->prepare('DELETE FROM sujets WHERE id = :id');
+            $stmt->execute(['id' => $id]);
+            $supprime = $stmt->rowCount();
+        }
+    } catch (PDOException $e) {
+        die("Some thing go wrong " . $e->getMessage());
+    }
 }
 $data = $pdo->query("SELECT sujets.id, sujets.titre , sujets.categorie , sujets.difficulte , formateurs.nom_prenom FROM formateurs JOIN sujets ON formateurs.id = sujets.formateur_id")->fetchAll();
 ?>
@@ -47,9 +59,13 @@ $data = $pdo->query("SELECT sujets.id, sujets.titre , sujets.categorie , sujets.
 
 <!-- Message de succès -->
 <!-- <div class="hidden alert alert-success">Le sujet a bien été enregistré.</div> -->
+ <?php if ($erreur_suppression === null): ?>
+    <div class="alert alert-success">Le sujet a bien été enregistré.</div>
+<?php endif; ?>
 
-<!-- Message d'erreur -->
-<!-- <div class="alert alert-error">Ce sujet a déjà été présenté : il ne peut pas être supprimé.</div> -->
+<?php if ($erreur_suppression !== null): ?>
+    <div class="alert alert-error"><?= htmlspecialchars($erreur_suppression, ENT_QUOTES, 'UTF-8') ?></div>
+<?php endif; ?>
 
 <!-- Tableau des sujets -->
 <section class="card table-wrap">

@@ -1,5 +1,7 @@
 <?php 
 require "/Users/lait-zet/Desktop/VeilleHub/config/db.php";
+$errors = [];
+
 $id = $_GET[('id')];
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && $id > 0) {
     $titre = trim($_POST['titre'] ?? '');
@@ -8,22 +10,31 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $id > 0) {
     $description = trim($_POST['description'] ?? '');
     $formateur_id = (int) ($_POST['formateur_id'] ?? 0);
 
-    try {
-        $sql = 'UPDATE sujets SET titre = :titre, categorie = :categorie, difficulte = :difficulte, description = :description, formateur_id = :formateur_id WHERE id = :id';
-        $stmt = $pdo->prepare($sql);
-        $stmt->execute([
-            'titre'        => $titre,
-            'categorie'    => $categorie,
-            'difficulte'   => $difficulte_update,
-            'description'  => $description,
-            'formateur_id' => $formateur_id,
-            'id'           => $id,
-        ]);
+    if ($titre === '') {
+            $errors[] = 'Le titre est obligatoire.';
+        } 
+    elseif (mb_strlen($titre) < 3) {
+        $errors[] = 'Le titre doit contenir au moins 3 caractères.';
+    }   
+    if(empty($errors)){ 
+        try {
+            $sql = 'UPDATE sujets SET titre = :titre, categorie = :categorie, difficulte = :difficulte, description = :description, formateur_id = :formateur_id WHERE id = :id';
+            $stmt = $pdo->prepare($sql);
+            $stmt->execute([
+                'titre'        => $titre,
+                'categorie'    => $categorie,
+                'difficulte'   => $difficulte_update,
+                'description'  => $description,
+                'formateur_id' => $formateur_id,
+                'id'           => $id,
+            ]);
 
-        header('Location: index.php?msg=updated');
-        exit;
-    } catch (PDOException $e) {
-        $errorMessage = 'Erreur lors de la mise à jour du sujet.';
+            header('Location: index.php?msg=updated');
+            exit;
+        } catch (PDOException $e) {
+            error_log('VeilleHub edit.php UPDATE error: ' . $e->getMessage());
+            $errors[] = 'Erreur serveur : impossible de mettre à jour le sujet pour le moment.';
+        }
     }
 }
 
@@ -73,6 +84,7 @@ $formateurs = $pdo->query("SELECT  * from formateurs")->fetchAll();
         '2' => "2 · Moyen",
         '3' => "3 · Difficile"
     ];
+
 ?> 
 <!-- Barre de navigation -->
 <header class="topbar">
@@ -97,12 +109,16 @@ $formateurs = $pdo->query("SELECT  * from formateurs")->fetchAll();
 </div>
 
 <!-- Message d'erreur -->
-<div class="alert alert-error">
-    Merci de corriger les erreurs suivantes :
-    <ul>
-        <li>La difficulté doit être 1, 2 ou 3.</li>
-    </ul>
-</div>
+<?php if (!empty($errors)): ?>
+    <div class="alert alert-error" role="alert">
+        Merci de corriger les erreurs suivantes :
+        <ul>
+            <?php foreach ($errors as $err): ?>
+                <li><?= htmlspecialchars($err, ENT_QUOTES, 'UTF-8') ?></li>
+            <?php endforeach; ?>
+        </ul>
+    </div>
+<?php endif; ?>
 
 <!-- Formulaire -->
 <section class="card">

@@ -47,12 +47,12 @@ if($_SERVER["REQUEST_METHOD"] == 'POST'){
 </div>
 
 <!-- Message d'erreur -->
-<div class="alert alert-error">
+<!-- <div class="alert alert-error">
     Merci de corriger les erreurs suivantes :
     <ul>
         <li>L'adresse email n'est pas valide.</li>
     </ul>
-</div>
+</div> -->
 
 <!-- Formulaire -->
 <section class="card">
