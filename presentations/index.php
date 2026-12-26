@@ -65,7 +65,7 @@ catch(PDOException $e){
 </div>
 
 <!-- Message de succès -->
-<div class="alert alert-success">La présentation a bien été enregistrée.</div>
+<!-- <div class="alert alert-success">La présentation a bien été enregistrée.</div> -->
 
 <!-- Tableau des présentations -->
 <section class="card table-wrap">

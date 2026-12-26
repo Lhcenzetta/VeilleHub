@@ -8,24 +8,47 @@ $successMessage = null;
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $nom_prenom = trim($_POST['nom_prenom'] ?? '');
     $email = trim($_POST['email'] ?? '');
-    $classe = trim($_POST['classe'] ?? '');
+    $classe = trim($_POST['classe'] ?? 'A1');
 
-    try {
-        $sql = 'UPDATE apprenants
-                SET nom_prenom = :nom_prenom, email = :email, classe = :classe
-                WHERE id = :id';
-        $stmt = $pdo->prepare($sql);
-        $stmt->execute([
-            'nom_prenom' => $nom_prenom,
-            'email'      => $email,
-            'classe'     => $classe,
-            'id'         => $id,
-        ]);
-        header('Location: index.php?msg=updated');
-
-    } catch (PDOException $e) {
-        $errorMessage = 'Erreur lors de la mise à jour de l\'apprenant.';
+    if ($classe === '') {
+        $classe = 'A1';
     }
+
+    if ($nom_prenom === '') {
+        $errors[] = "Le nom et prénom sont obligatoires.";
+    }
+
+    if ($email === '') {
+        $errors[] = "L'adresse email est obligatoire.";
+    } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        $errors[] = "L'adresse email n'est pas valide.";
+    }
+    if(empty($errors)){
+        try {
+            $sql = 'UPDATE apprenants
+                    SET nom_prenom = :nom_prenom, email = :email, classe = :classe
+                    WHERE id = :id';
+            $stmt = $pdo->prepare($sql);
+            $stmt->execute([
+                'nom_prenom' => $nom_prenom,
+                'email'      => $email,
+                'classe'     => $classe,
+                'id'         => $id,
+            ]);
+            header('Location: index.php?msg=updated');
+
+        }catch (PDOException $e) {
+            error_log('VeilleHub apprenants/create.php error: ' . $e->getMessage());
+            $sqlState = $e->getCode();
+            $driverCode = $e->errorInfo[1] ?? null;
+
+            if ($sqlState === '23000' || $driverCode === 1062 || $driverCode === 23505) {
+                $errors[] = "Cette adresse email est déjà utilisée.";
+            } else {
+                $errors[] = "Erreur serveur : impossible d'enregistrer l'apprenant pour le moment.";
+            }
+        }
+    }   
 }
 
 $stmt = $pdo->prepare('SELECT id, nom_prenom, email, classe FROM apprenants WHERE id = :id');
@@ -62,8 +85,15 @@ $apprenant = $stmt->fetch();
     <a class="btn btn-light" href="../apprenants/index.php">← Retour à la liste</a>
 </div>
 
-<?php if ($errorMessage !== null): ?>
-    <div class="alert alert-error"><?= htmlspecialchars($errorMessage, ENT_QUOTES, 'UTF-8') ?></div>
+<?php if (!empty($errors)): ?>
+    <div class="alert alert-error" role="alert">
+        Merci de corriger les erreurs suivantes :
+        <ul>
+            <?php foreach ($errors as $error): ?>
+                <li><?= htmlspecialchars($error, ENT_QUOTES, 'UTF-8') ?></li>
+            <?php endforeach; ?>
+        </ul>
+    </div>
 <?php endif; ?>
 
 <section class="card">

@@ -1,21 +1,39 @@
 <?php 
     require "/Users/lait-zet/Desktop/VeilleHub/config/db.php";
+    $errors = [];
     if($_SERVER["REQUEST_METHOD"] == 'POST'){
-        $apprenant_id = (int) $_POST['apprenant_id'];
-        $sujet_id =  (int) $_POST["sujet_id"];
-        $date_presentation = $_POST["date_presentation"];
-        try {
-            $pdo -> query("INSERT INTO presentations (apprenant_id, sujet_id , date_presentation) VALUES('$apprenant_id', '$sujet_id', '$date_presentation')");
+        $apprenant_id = trim($_POST['apprenant_id'] ?? '');
+        $sujet_id = trim($_POST['sujet_id'] ?? '');
+        $date_presentation = trim($_POST['date_presentation'] ?? '');
+
+        if ($apprenant_id === '' || !ctype_digit($apprenant_id) || (int) $apprenant_id <= 0) {
+            $errors[] = "Veuillez choisir un apprenant.";
         }
-        catch(PDOException $e){
-            
-            die("test: " . $e->getMessage());
+        if ($sujet_id === '' || !ctype_digit($sujet_id) || (int) $sujet_id <= 0) {
+            $errors[] = "Veuillez choisir un sujet.";
         }
-        header("location: index.php");
+        if ($date_presentation === '') {
+            $errors[] = "La date de présentation est obligatoire.";
+        }
+        if(empty($errors)){
+            try {
+                $pdo -> query("INSERT INTO presentations (apprenant_id, sujet_id , date_presentation) VALUES('$apprenant_id', '$sujet_id', '$date_presentation')");
+                header("location: index.php");
+            }
+            catch (PDOException $e) {
+                $sqlState = $e->getCode();
+                $driverCode = $e->errorInfo[1] ?? null;
+
+                if ($sqlState === '23000' || $driverCode === 1062 || $driverCode === 23505) {
+                    $errors[] = "Cet apprenant a déjà présenté ce sujet.";
+                } else {
+                    $errors[] = "Erreur serveur : impossible de planifier la présentation.";
+                }
+            }
+        }
     }
     $apprenants = $pdo->query("SELECT  * from apprenants")->fetchAll();
     $sujets = $pdo->query("SELECT  * from sujets")->fetchAll();
-
 ?>
 <!DOCTYPE html>
 <html lang="fr">
@@ -56,12 +74,16 @@
 </div>
 
 <!-- Message d'erreur -->
-<div class="alert alert-error">
-    Merci de corriger les erreurs suivantes :
-    <ul>
-        <li>Cet apprenant a déjà présenté ce sujet.</li>
-    </ul>
-</div>
+<?php if (!empty($errors)): ?>
+    <div class="alert alert-error" role="alert">
+        Merci de corriger les erreurs suivantes :
+        <ul>
+            <?php foreach ($errors as $error): ?>
+                <li><?= htmlspecialchars($error, ENT_QUOTES, 'UTF-8') ?></li>
+            <?php endforeach; ?>
+        </ul>
+    </div>
+<?php endif; ?>
 
 <!-- Formulaire -->
 <section class="card">

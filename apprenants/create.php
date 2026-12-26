@@ -1,17 +1,47 @@
 <?php
 require "/Users/lait-zet/Desktop/VeilleHub/config/db.php";
-
+$errors = [];
 if($_SERVER["REQUEST_METHOD"] == 'POST'){
-    $nom_prenom = $_POST['nom_prenom'];
-    $email =  $_POST["email"];
-    $class  = $_POST["classe"];
-    try {
-        $pdo -> query("INSERT INTO apprenants (nom_prenom , email, classe) VALUES('$nom_prenom', '$email', '$class')");
+    $nom_prenom = trim($_POST['nom_prenom'] ?? '');
+    $email = trim($_POST['email'] ?? '');
+    $classe = trim($_POST['classe'] ?? 'A1');
+
+    if ($classe === '') {
+        $classe = 'A1';
     }
-    catch(PDOException $e){
-        die("test: " . $e->getMessage());
+
+    if ($nom_prenom === '') {
+        $errors[] = "Le nom et prénom sont obligatoires.";
     }
-    header("location: index.php");
+
+    if ($email === '') {
+        $errors[] = "L'adresse email est obligatoire.";
+    } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        $errors[] = "L'adresse email n'est pas valide.";
+    }
+    if(empty($errors)){
+        try {
+            $stmt = $pdo->prepare("INSERT INTO apprenants (nom_prenom, email, classe) VALUES (:nom_prenom, :email, :classe)");
+            $stmt->execute([
+                'nom_prenom' => $nom_prenom,
+                'email'      => $email,
+                'classe'     => $classe,
+            ]);
+            header("Location: index.php");
+            exit;
+        }
+        catch (PDOException $e) {
+            error_log('VeilleHub apprenants/create.php error: ' . $e->getMessage());
+            $sqlState = $e->getCode();
+            $driverCode = $e->errorInfo[1] ?? null;
+
+            if ($sqlState === '23000' || $driverCode === 1062 || $driverCode === 23505) {
+                $errors[] = "Cette adresse email est déjà utilisée.";
+            } else {
+                $errors[] = "Erreur serveur : impossible d'enregistrer l'apprenant pour le moment.";
+            }
+        }
+    }
 }
 ?>
 
@@ -46,13 +76,16 @@ if($_SERVER["REQUEST_METHOD"] == 'POST'){
     <a class="btn btn-light" href="../apprenants/index.html">← Retour à la liste</a>
 </div>
 
-<!-- Message d'erreur -->
-<!-- <div class="alert alert-error">
-    Merci de corriger les erreurs suivantes :
-    <ul>
-        <li>L'adresse email n'est pas valide.</li>
-    </ul>
-</div> -->
+<?php if (!empty($errors)): ?>
+    <div class="alert alert-error" role="alert">
+        Merci de corriger les erreurs suivantes :
+        <ul>
+            <?php foreach ($errors as $error): ?>
+                <li><?= htmlspecialchars($error, ENT_QUOTES, 'UTF-8') ?></li>
+            <?php endforeach; ?>
+        </ul>
+    </div>
+<?php endif; ?>
 
 <!-- Formulaire -->
 <section class="card">
