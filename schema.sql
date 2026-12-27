@@ -1,5 +1,7 @@
 DROP DATABASE IF EXISTS veillehub;
-CREATE DATABASE veillehub ;
+
+CREATE DATABASE veillehub CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
 USE veillehub;
 
 CREATE TABLE formateurs (
@@ -24,7 +26,7 @@ CREATE TABLE sujets (
     description TEXT,
     date_creation DATE NOT NULL DEFAULT(CURRENT_DATE),
     formateur_id INT NOT NULL,
-    CONSTRAINT fk_sujets_formateurs FOREIGN KEY (formateur_id) REFERENCES formateurs (id) ON DELETE CASCADE
+    CONSTRAINT fk_sujets_formateurs FOREIGN KEY (formateur_id) REFERENCES formateurs (id) ON DELETE RESTRICT
 );
 
 CREATE TABLE apprenants (
@@ -41,8 +43,7 @@ CREATE TABLE presentations (
     date_presentation DATE NOT NULL,
     note_sur_20 INT CHECK (note_sur_20 BETWEEN 0 AND 20),
     feedback TEXT,
+    CONSTRAINT uq_presentations_apprenant_sujet UNIQUE (apprenant_id, sujet_id),
     CONSTRAINT fk_presentations_apprenants FOREIGN KEY (apprenant_id) REFERENCES apprenants (id) ON DELETE CASCADE,
-    CONSTRAINT fk_presentations_sujets FOREIGN KEY (sujet_id) REFERENCES sujets (id) ON DELETE CASCADE
+    CONSTRAINT fk_presentations_sujets FOREIGN KEY (sujet_id) REFERENCES sujets (id) ON DELETE RESTRICT
 );
-
-
